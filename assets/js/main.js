@@ -14,59 +14,80 @@
   }
 
   /**
-   * Easy event listener function
+   * Navbar: solid background once the page is scrolled
    */
-  const on = (type, el, listener, all = false) => {
-    let selectEl = select(el, all)
-    if (selectEl) {
-      if (all) {
-        selectEl.forEach(e => e.addEventListener(type, listener))
-      } else {
-        selectEl.addEventListener(type, listener)
-      }
+  const navbar = select('#navbar')
+  if (navbar) {
+    const toggleNavbar = () => {
+      navbar.classList.toggle('scrolled', window.scrollY > 50)
     }
+    window.addEventListener('load', toggleNavbar)
+    window.addEventListener('scroll', toggleNavbar, { passive: true })
   }
 
   /**
-   * Easy on scroll event listener 
+   * Mobile menu: close the menu after a link is chosen
    */
-  const onscroll = (el, listener) => {
-    el.addEventListener('scroll', listener)
+  const mainNav = select('#mainNav')
+  if (mainNav && window.bootstrap) {
+    select('#mainNav .nav-link', true).forEach(link => {
+      link.addEventListener('click', () => {
+        if (mainNav.classList.contains('show')) {
+          window.bootstrap.Collapse.getOrCreateInstance(mainNav).hide()
+        }
+      })
+    })
   }
 
   /**
    * Back to top button
    */
-  let backtotop = select('.back-to-top')
+  const backtotop = select('.back-to-top')
   if (backtotop) {
     const toggleBacktotop = () => {
-      if (window.scrollY > 100) {
-        backtotop.classList.add('active')
-      } else {
-        backtotop.classList.remove('active')
-      }
+      backtotop.classList.toggle('active', window.scrollY > 100)
     }
     window.addEventListener('load', toggleBacktotop)
-    onscroll(document, toggleBacktotop)
+    window.addEventListener('scroll', toggleBacktotop, { passive: true })
   }
 
   /**
    * Countdown timer
+   * Target date is the countdown element's data-count attribute (ISO, local time).
+   * Shows 00 once the target has passed.
    */
-  let countdown = select('.countdown');
-  const output = countdown.innerHTML;
+  const countdown = select('.countdown')
+  if (countdown) {
+    const target = new Date(countdown.getAttribute('data-count')).getTime()
+    const units = {
+      days: countdown.querySelector('[data-unit="days"]'),
+      hours: countdown.querySelector('[data-unit="hours"]'),
+      minutes: countdown.querySelector('[data-unit="minutes"]'),
+      seconds: countdown.querySelector('[data-unit="seconds"]')
+    }
+    let countdownTimer = null
 
-  const countDownDate = function() {
-    let timeleft = new Date(countdown.getAttribute('data-count')).getTime() - new Date().getTime();
+    const pad = (n) => String(n).padStart(2, '0')
 
-    let days = Math.floor(timeleft / (1000 * 60 * 60 * 24));
-    let hours = Math.floor((timeleft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    let minutes = Math.floor((timeleft % (1000 * 60 * 60)) / (1000 * 60));
-    let seconds = Math.floor((timeleft % (1000 * 60)) / 1000);
+    const updateCountdown = () => {
+      if (Number.isNaN(target)) {
+        return
+      }
 
-    countdown.innerHTML = output.replace('%d', days).replace('%h', hours).replace('%m', minutes).replace('%s', seconds);
+      const timeleft = Math.max(0, target - Date.now())
+
+      units.days.textContent = Math.floor(timeleft / (1000 * 60 * 60 * 24))
+      units.hours.textContent = pad(Math.floor((timeleft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)))
+      units.minutes.textContent = pad(Math.floor((timeleft % (1000 * 60 * 60)) / (1000 * 60)))
+      units.seconds.textContent = pad(Math.floor((timeleft % (1000 * 60)) / 1000))
+
+      if (timeleft === 0) {
+        clearInterval(countdownTimer)
+      }
+    }
+
+    updateCountdown()
+    countdownTimer = setInterval(updateCountdown, 1000)
   }
-  countDownDate();
-  setInterval(countDownDate, 1000);
 
 })()
